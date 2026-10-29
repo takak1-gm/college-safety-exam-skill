@@ -1,0 +1,8 @@
+{
+  "_comment": "Answer key format for scripts/answer-sheet.mjs — letters map to option order A,B,C,D…",
+  "1": "C",
+  "2": "B",
+  "3": "ABCD",
+  "4": "ABD",
+  "5": "A"
+}

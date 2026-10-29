@@ -1,0 +1,45 @@
+# runtime artifacts — never publish these
+node_modules/
+profiles/
+profile*/
+.tmp/
+out*/
+r1/
+r2/
+
+# session secrets & private data
+cookies*.json
+*.cookies.json
+.credentials*
+auth*.json
+
+# harvested content / answer keys / evidence (site-specific, do not redistribute)
+questions*.json
+questions*.txt
+q[0-9]*.json
+q[0-9]*.txt
+answers*.json
+# ...but the shipped example answer key must stay tracked
+!examples/answers.sample.json
+answer_result*.json
+analyze*.mjs
+merge*.mjs
+paper.json
+errors*.json
+unknown*.txt
+fromr4_*.txt
+evidence.json
+discrepancies.json
+unresolved.json
+captcha*.png
+
+# screenshots & logs
+*.png
+*.jpg
+*.log
+edge.*.log
+run*.log
+
+# OS noise
+.DS_Store
+Thumbs.db

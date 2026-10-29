@@ -1,0 +1,8 @@
+# 统一换行，避免 Windows 检出时产生噪音 diff
+* text=auto eol=lf
+
+# PowerShell 在 Windows 上保留 CRLF 更稳
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.7z.exe binary

@@ -1,0 +1,57 @@
+{
+  "site": {
+    "host": "mars.mycourse.cn",
+    "loginUrl": "https://mars.mycourse.cn/",
+    "browserURL": "http://127.0.0.1:9224"
+  },
+  "api": {
+    "user": "/marsapi/api/user/v1/index",
+    "project": "/marsapi/api/study/project/v1/index",
+    "prepare": "/marsapi/api/study/activity/exam/v1/preparePaper",
+    "start": "/marsapi/api/study/activity/exam/v1/startPaper",
+    "submit": "/marsapi/api/study/activity/exam/v1/submitPaper",
+    "history": "/marsapi/api/study/activity/exam/v1/listHistory",
+    "errorbook": "/marsapi/api/study/activity/errorbook/v1/listErrorBook.do"
+  },
+  "paths": {
+    "out": ".tmp"
+  },
+  "preflight": {
+    "defaultActivity": "正式考试"
+  },
+  "login": {
+    "defaultSchool": "<YOUR SCHOOL>",
+    "schoolPlaceholder": "请选择/输入学校名称",
+    "dropdownItem": ".el-select-dropdown__item",
+    "accountPlaceholder": "账号",
+    "passwordPlaceholder": "密码",
+    "captchaPlaceholder": "验证码",
+    "captchaSelector": "img[src*='getCaptcha']",
+    "submitText": "登录",
+    "keepPasswordText": "暂不修改"
+  },
+  "home": {
+    "blockSelector": ".block",
+    "blockTitleSelector": "h5",
+    "startText": "开始",
+    "historyText": "历史记录",
+    "rulesConfirmText": "开始竞赛"
+  },
+  "exam": {
+    "questionItem": ".question-item",
+    "answeredClass": "answered",
+    "questionType": ".question .type",
+    "questionContent": ".question .content",
+    "questionOption": ".question .option",
+    "submitSelector": ".submit",
+    "submitText": "提交"
+  },
+  "timing": {
+    "afterLoadMs": 4000,
+    "afterTypeMs": 1000,
+    "afterLoginMs": 6000,
+    "afterJumpMs": 950,
+    "afterOptionClickMs": 260,
+    "verifyRetries": 4
+  }
+}

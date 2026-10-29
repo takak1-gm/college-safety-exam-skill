@@ -1,0 +1,24 @@
+{
+  "name": "college-safety-exam-skill",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Agent skill that drives a real Edge/Chrome over CDP to finish Chinese college safety-knowledge exams (大学生安全知识竞赛): captcha login, attempt gating, verified answering, evidence capture.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "check": "node --check scripts/cdp-lib.mjs && node --check scripts/login.mjs && node --check scripts/captcha.mjs && node --check scripts/preflight.mjs && node --check scripts/collect-questions.mjs && node --check scripts/answer-sheet.mjs && node --check scripts/evidence.mjs && node --check smoke.mjs",
+    "login": "node scripts/login.mjs --config examples/mycourse.json",
+    "captcha:grab": "node scripts/captcha.mjs --config examples/mycourse.json grab",
+    "captcha:submit": "node scripts/captcha.mjs --config examples/mycourse.json submit",
+    "preflight": "node scripts/preflight.mjs --config examples/mycourse.json",
+    "collect": "node scripts/collect-questions.mjs --config examples/mycourse.json",
+    "answer": "node scripts/answer-sheet.mjs --config examples/mycourse.json",
+    "evidence": "node scripts/evidence.mjs --config examples/mycourse.json"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}
