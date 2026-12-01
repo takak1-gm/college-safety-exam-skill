@@ -109,7 +109,9 @@ own `fetch` still works. That is a privilege issue, not a network issue.
 
 | Doc | Content |
 |---|---|
-| `docs/pitfalls.md` | 25 pitfalls: symptom → root cause → fix |
+| `docs/pitfalls.md` | 29 pitfalls: symptom → root cause → fix |
+| `kb/` | Working dir for harvested papers/answer keys (content git-ignored) |
+| `CHANGELOG.md` | Version history, incl. the 4 regressions fixed in 1.2.0 |
 | `docs/case-study-mycourse.md` | End-to-end run on a provincial safety-knowledge platform (5 accounts, 7 papers) |
 | `docs/knowledge-base.md` | Reusing answers across attempts + official error-book corrections |
 | `docs/ethics-and-scope.md` | Boundaries: own accounts, no proxy exam-taking, disclose failures |

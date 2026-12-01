@@ -318,4 +318,71 @@ node scripts/collect.mjs *> run.log; Get-Content run.log
 平台未提供正式考试错题明细"，并给出自己最不确定的几处判断供用户参考，
 不要编造错题内容。
 
+---
+
+## 26. 配置文件被加了 BOM → `JSON.parse` 直接炸
+
+**现象**
+
+```
+cannot read config at .../cfg.json: Unexpected token '﻿', "﻿{ ... is not valid JSON
+```
+
+**根因** Windows 侧写文件时带了 UTF-8 BOM（`Set-Content -Encoding utf8`、部分编辑器默认都会），
+而 `JSON.parse` 不接受开头 BOM。
+
+**修法** 双保险：① 写配置用 Node（`fs.writeFileSync(p, JSON.stringify(...), 'utf8')`，无 BOM）；
+② `cdp-lib.mjs` 的 `loadConfig()` 现在会自动剥掉首字符 `\uFEFF`。
+
+---
+
+## 27. 临时目录会被清理 → 题库、截图、依赖一起蒸发
+
+**现象** 上午还能复用的题库/截图，下午全没了；`node_modules` 也消失，临时脚本
+`import 'puppeteer-core'` 报 `ERR_MODULE_NOT_FOUND`。
+
+**根因** 系统或工具的临时目录（`%TEMP%`、工作区的 `.tmp/`）会被定期清理。
+
+**修法**
+
+- 要留的东西放仓库里的 `kb/`（`.gitignore` 已排除其内容、只保留 `kb/README.md`），别放临时目录；
+- 需要复用仓库依赖的临时脚本，放到 `<repo>/.tmp/` 下运行（Node 会向上找到仓库的 `node_modules`），
+  不要另建目录再从别处装依赖。
+
+---
+
+## 28. 浏览器会在会话中途自动升级
+
+**现象** 同一个 CDP 端口，上午 `Edg/156`、晚上 `Edg/158`；随后 `login.mjs` 的学校下拉匹配
+`.el-select-dropdown__item` 返回 `null`——学校没选上，登录被服务端拒绝。
+
+**根因** Edge/Chrome 后台自动更新；新版本里 Element UI 的 popper 结构与可见性判断会变。
+
+**修法** 选择器要**在 popper 容器内按可见性匹配**，并准备键盘兜底：
+
+```js
+// 在 .el-select-dropdown / .el-popper / [role=listbox] 里找可见项
+// 匹配不到 → page.keyboard.press('Enter')（filterable el-select 会提交高亮项）
+// 最后读回 input.value，断言"选中的就是我要的学校"
+```
+
+`login.mjs` 已按此实现，并打印 `matches request: true/false`。
+
+---
+
+## 29. "接口通了" ≠ "传参对了"：prepare 类接口对 body 很敏感
+
+**现象** 页面点「开始」能弹出考试须知（`preparePaper` 200），但脚本调同一个接口传
+`{"userActivityId": ...}` 却得到 `104 您暂不能参与哦`，据此判定"考试未开放"——**误判**。
+
+**根因** 该接口只接受与 SPA 相同的 payload（这里是空对象 `{}`），多余字段被视为非法参数。
+
+**修法**
+
+- 复制**页面自己发出的请求体**，不要凭字段名猜；
+- 探测脚本对同一接口**两种 body 都试**，任一返回业务数据即视为可用
+  （`preflight.mjs` 现在依次尝试 `{}` 与 `{userActivityId}`，并输出 `attempts` 供排查）；
+- 结论以"能否拿到试卷规格"为准，而不是以某一次 104 为准。
+
+
 

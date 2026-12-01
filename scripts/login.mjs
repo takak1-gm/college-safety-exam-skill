@@ -40,36 +40,109 @@ const info = await recon(page);
 console.log('REcon:', JSON.stringify({ url: info.url, title: info.title, inputs: info.inputs }, null, 2));
 console.log('clickables:', JSON.stringify(info.clickables.slice(0, 12)));
 
-// 1) school dropdown (Element UI el-select: click input, type, click the matching item)
+// 1) school dropdown (Element UI el-select: open the popper, then click the exact option)
+// Regression fixed 2026-12: matching `.el-select-dropdown__item` alone silently failed on
+// Edge 158 + this site (returns null, leaving the school blank and the login rejected).
 if (school && cfg.login.schoolPlaceholder) {
-  const sel = await setInputValue(page, cfg.login.schoolPlaceholder, school);
-  console.log('school typed:', JSON.stringify(sel));
+  const typed = await setInputValue(page, cfg.login.schoolPlaceholder, school);
+  console.log('school typed:', JSON.stringify(typed));
   await sleep(cfg.timing.afterTypeMs ?? 1200);
-  const picked = await page.evaluate(
-    (itemSel, want) => {
-      const norm = (s) => (s || '').replace(/\s+/g, '');
+
+  const openPopper = () =>
+    page.evaluate(() => {
       const vis = (el) => !!(el.offsetWidth || el.offsetHeight);
-      const items = [...document.querySelectorAll(itemSel)].filter((el) => vis(el) && norm(el.innerText).includes(norm(want)));
-      const exact = items.find((el) => norm(el.innerText) === norm(want)) || items[0];
-      if (!exact) return null;
-      exact.click();
-      return exact.innerText.trim();
-    },
-    cfg.login.dropdownItem,
-    school
-  );
-  console.log('school picked:', picked);
-  await sleep(cfg.timing.afterTypeMs ?? 1000);
+      const input = [...document.querySelectorAll('input')].filter(vis).find((i) => /学校/.test(i.placeholder));
+      if (!input) return 'no school input';
+      input.click();
+      input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      input.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      return 'popper opened';
+    });
+
+  const pick = (want) =>
+    page.evaluate(
+      (wantText, extraSel) => {
+        const norm = (s) => (s || '').replace(/\s+/g, '');
+        const vis = (el) => !!(el.offsetWidth || el.offsetHeight);
+        // the popper lives at body level; closed ones stay in the DOM, so filter by visibility
+        const scopes = ['.el-select-dropdown', '.el-popper', '[role=listbox]', '.el-autocomplete-suggestion'];
+        const pool = [];
+        for (const sel of scopes) {
+          for (const box of document.querySelectorAll(sel)) {
+            if (!vis(box)) continue;
+            pool.push(...box.querySelectorAll('li, .el-select-dropdown__item, [role=option], span'));
+          }
+        }
+        const candidates = (pool.length ? pool : [...document.querySelectorAll(extraSel || 'li')]).filter(
+          (el) => vis(el) && norm(el.innerText) === norm(wantText)
+        );
+        const el = candidates[candidates.length - 1];
+        if (!el) return { ok: false, sample: pool.slice(0, 6).map((e) => norm(e.innerText).slice(0, 18)) };
+        const r = el.getBoundingClientRect();
+        const o = { bubbles: true, cancelable: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+        el.dispatchEvent(new MouseEvent('mousedown', o));
+        el.dispatchEvent(new MouseEvent('mouseup', o));
+        el.dispatchEvent(new MouseEvent('click', o));
+        return { ok: true, text: el.innerText.trim(), cls: String(el.className).slice(0, 40) };
+      },
+      want,
+      cfg.login.dropdownItem
+    );
+
+  const readSchool = () =>
+    page.evaluate(() => {
+      const vis = (el) => !!(el.offsetWidth || el.offsetHeight);
+      const input = [...document.querySelectorAll('input')].filter(vis).find((i) => /学校/.test(i.placeholder));
+      return input ? input.value : null;
+    });
+
+  let picked = null;
+  for (let attempt = 1; attempt <= 3 && !picked; attempt++) {
+    if (attempt > 1) await openPopper();
+    await sleep(900);
+    const res = await pick(school);
+    console.log(`school pick attempt ${attempt}:`, JSON.stringify(res));
+    if (res.ok) picked = res.text;
+  }
+  if (!picked) {
+    // fallback: a filterable el-select commits the highlighted option on Enter
+    await page.keyboard.press('Enter').catch(() => {});
+    await sleep(800);
+  }
+  const value = await readSchool();
+  const want = school.replace(/\s+/g, '');
+  const okSchool = !!value && value.replace(/\s+/g, '') === want;
+  console.log('school selected:', JSON.stringify(value), '| matches request:', okSchool);
+  if (!okSchool) console.log('WARNING: school field does not match — fix login.dropdownItem in your config');
+  await sleep(600);
 }
 
 // 2) credentials
 if (account) console.log('account:', JSON.stringify(await setInputValue(page, cfg.login.accountPlaceholder, account)));
 if (password) console.log('password:', JSON.stringify(await setInputValue(page, cfg.login.passwordPlaceholder ?? 'password', password)));
 
-// 3) captcha: crop the image, read it, then re-run with --captcha in the SAME live session
+// 3) captcha at NATIVE resolution, then re-run with --captcha in the SAME live session.
+// Element screenshots are downscaled to the CSS box (120x48) while the asset is bigger (150x50),
+// which makes the image unreadable and burns attempts on misreads.
 const capPath = path.join(outDir, 'captcha.png');
-const shot = await shoot(page, capPath, { selector: cfg.login.captchaSelector });
-console.log('captcha saved:', JSON.stringify(shot));
+const cap = await page.evaluate(async (sel) => {
+  const img = document.querySelector(sel);
+  if (!img) return null;
+  for (let i = 0; i < 40 && !(img.complete && img.naturalWidth > 0); i++) await new Promise((r) => setTimeout(r, 250));
+  const res = await fetch(img.src, { cache: 'no-store' });
+  const buf = new Uint8Array(await res.arrayBuffer());
+  let bin = '';
+  for (const b of buf) bin += String.fromCharCode(b);
+  return { src: img.src, b64: btoa(bin), w: img.naturalWidth, h: img.naturalHeight };
+}, cfg.login.captchaSelector);
+
+if (cap) {
+  fs.writeFileSync(capPath, Buffer.from(cap.b64, 'base64'));
+  fs.writeFileSync(path.join(outDir, 'captcha_src.txt'), cap.src, 'utf8');
+  console.log('captcha saved (native):', JSON.stringify({ path: capPath, size: fs.statSync(capPath).size, dims: cap.w + 'x' + cap.h }));
+} else {
+  console.log('captcha <img> not found:', cfg.login.captchaSelector);
+}
 
 if (!captcha) {
   console.log('\nNext step: read ' + capPath + ' and re-run with --captcha <CODE> (do NOT reload the page).');

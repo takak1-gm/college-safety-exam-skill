@@ -62,7 +62,9 @@ node scripts/evidence.mjs          --config examples/mycourse.json --out .tmp/r1
 | `scripts/evidence.mjs` | 成绩弹窗 + 历史记录 + 校内排名截图与 JSON 报告 |
 | `smoke.mjs` | 5 秒自检整套客户端栈 |
 | `examples/mycourse.json` | 真实站点配置（选择器 / 接口 / 文案 / 时序） |
-| `docs/pitfalls.md` | **25 个坑**：现象 → 根因 → 修法 |
+| `docs/pitfalls.md` | **29 个坑**：现象 → 根因 → 修法 |
+| `kb/` | 本地题库/答案工作目录（内容不入库，只留 `kb/README.md`） |
+| `CHANGELOG.md` | 版本记录（1.2.0 修了 4 个真实回归） |
 | `docs/case-study-mycourse.md` | 某省安全知识竞赛平台端到端复盘（5 账号 / 7 场次） |
 | `docs/knowledge-base.md` | 跨场次复用答案 + 官方错题本纠偏 |
 | `docs/ethics-and-scope.md` | 使用边界 |

@@ -7,6 +7,10 @@ out*/
 r1/
 r2/
 
+# local knowledge base: keep the note, never the content
+kb/*
+!kb/README.md
+
 # session secrets & private data
 cookies*.json
 *.cookies.json

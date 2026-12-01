@@ -17,11 +17,15 @@ export function defaultConfigPath() {
   return resolve(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'mycourse.json');
 }
 
-/** Load a config: an explicit --config wins, otherwise the packaged example. */
+/** Load a config: an explicit --config wins, otherwise the packaged example.
+ *  Tolerates a UTF-8 BOM — Windows shells add one silently (e.g. `Set-Content -Encoding utf8`),
+ *  and `JSON.parse` then dies with: Unexpected token '﻿'. */
 export function loadConfig(explicitPath) {
   const p = explicitPath || defaultConfigPath();
   try {
-    return { cfg: JSON.parse(readFileSync(p, 'utf8')), path: p };
+    let text = readFileSync(p, 'utf8');
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    return { cfg: JSON.parse(text), path: p };
   } catch (e) {
     console.error('cannot read config at ' + p + ': ' + e.message);
     console.error('pass --config <path-to-config.json>');

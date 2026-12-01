@@ -34,8 +34,20 @@ const probe = await page.evaluate(async (api, name) => {
   const act = list.find((a) => a.name === name) || null;
   let prepare = null;
   if (act) {
-    const p = await post(api.prepare, JSON.stringify({ userActivityId: act.userActivityId }));
-    prepare = { status: p.status, message: p.json?.message, code: p.json?.code, result: p.json?.data?.result || null };
+    // The prepare endpoint is picky about its body. Seen in the wild (2026-12): the SPA posts
+    // `{}` and gets 200, while `{userActivityId}` gets 104 "您暂不能参与哦" even though the exam
+    // IS open — a false NOT-OPEN verdict that wastes a whole round of planning.
+    // So probe both shapes and keep the first one that actually yields a paper spec.
+    const bodies = ['{}', JSON.stringify({ userActivityId: act.userActivityId })];
+    const tried = [];
+    for (const body of bodies) {
+      const p = await post(api.prepare, body);
+      const entry = { body, status: p.status, code: p.json?.code, message: p.json?.message, result: p.json?.data?.result || null };
+      tried.push(entry);
+      if (entry.result) { prepare = entry; break; }
+      if (!prepare) prepare = entry; // remember the rejection for reporting
+    }
+    prepare.attempts = tried;
   }
   return {
     user: user.json?.data?.result || null,
